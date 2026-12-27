@@ -1,0 +1,92 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDoctorId(val) {
+      return val is string && val in [
+        'dr-rizwan-mushtaq',
+        'dr-mahar-imran-shafi-gutt',
+        'dr-muhammad-saqib',
+        'dr-muhammad-sajjad-dasti'
+      ];
+    }
+
+    function isValidMediaType(val) {
+      return val is string && val in ['channel', 'video'];
+    }
+
+    function isValidPlatform(val) {
+      return val is string && val in ['youtube', 'tiktok', 'facebook', 'instagram', 'other'];
+    }
+
+    function isValidUrl(val) {
+      return val is string
+        && val.size() >= 8
+        && val.size() <= 500
+        && val.matches('^https?://.+');
+    }
+
+    function isValidDoctorMedia(data) {
+      return data.keys().hasAll([
+          'doctorId', 'mediaType', 'platform', 'title', 'url',
+          'description', 'published', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'doctorId', 'mediaType', 'platform', 'title', 'url',
+          'description', 'published', 'createdAt', 'updatedAt'
+        ])
+        && isValidDoctorId(data.doctorId)
+        && isValidMediaType(data.mediaType)
+        && isValidPlatform(data.platform)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && isValidUrl(data.url)
+        && data.description is string && data.description.size() <= 400
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Public portfolio doctor channels & videos collection.
+    // Note: Writes are intentionally unauthenticated because the clinic owner explicitly
+    // requested a passwordless hidden /admin panel; strict schema, enum, URL, size, and
+    // server-timestamp checks are enforced on every mutation.
+    match /doctorMedia/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if resource.data.published is bool;
+
+      allow create: if isValidId(mediaId)
+        && isValidDoctorMedia(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(mediaId)
+        && isValidDoctorMedia(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'doctorId', 'mediaType', 'platform', 'title', 'url',
+          'description', 'published', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(mediaId);
+    }
+  }
+}

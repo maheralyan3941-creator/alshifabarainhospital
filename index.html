@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Alshifa Barain Idara - Senior Psychiatrists & Psychologists</title>
+    <meta name="description" content="Professional Dual Doctor Portfolio & Mental Health Care Platform for Dr. Rizwan Mushtaq Bhutta & Dr. Mahar M. Imran Shafi Gutt at Alshifa Barain Idara" />
+    <!-- Google Fonts: Poppins & Noto Nastaliq Urdu & Noto Sans Arabic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  </head>
+  <body class="bg-black text-white font-sans antialiased selection:bg-amber-400 selection:text-black">
+    <div id="root"></div>
+
+    <!-- BACKGROUND WELCOME AUDIO (100% Invisible, Pure Background Autoplay) -->
+    <audio id="global-welcome-audio" preload="auto" playsinline autoplay>
+      <source src="/welcome-voice.mp3?v=roman_v7_autofull" type="audio/mpeg" />
+      <source src="/welcome-voice.wav?v=roman_v7_autofull" type="audio/wav" />
+    </audio>
+
+    <script>
+      (function() {
+        var path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
+        var hash = (window.location.hash || '').replace(/\/+$/, '').toLowerCase();
+        if (path === '/admin' || path.endsWith('/admin') || hash === '#/admin' || hash === '#admin') {
+          return;
+        }
+        var audio = document.getElementById('global-welcome-audio');
+        if (!audio) return;
+        audio.volume = 1.0;
+        window.__welcomeAudioStarted = false;
+
+        function startPlayback() {
+          if (window.__welcomeAudioStarted || !audio) return;
+
+          // Unlock Web Audio Context
+          try {
+            var AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              if (!window.__globalAudioCtx) {
+                window.__globalAudioCtx = new AudioCtx();
+              }
+              if (window.__globalAudioCtx.state === 'suspended') {
+                window.__globalAudioCtx.resume();
+              }
+            }
+          } catch(e) {}
+
+          // First try unmuted direct playback
+          var playPromise = audio.play();
+          if (playPromise !== undefined) {
+            playPromise.then(function() {
+              window.__welcomeAudioStarted = true;
+              audio.volume = 1.0;
+              cleanupEvents();
+            }).catch(function() {
+              // Mobile browser policy workaround: Start muted, then unmute instantly
+              try {
+                audio.muted = true;
+                var mutedPromise = audio.play();
+                if (mutedPromise !== undefined) {
+                  mutedPromise.then(function() {
+                    setTimeout(function() {
+                      audio.muted = false;
+                      audio.volume = 1.0;
+                      window.__welcomeAudioStarted = true;
+                    }, 80);
+                  }).catch(function() {});
+                }
+              } catch(e) {}
+            });
+          }
+        }
+
+        var triggerEvents = [
+          'touchstart', 'touchend', 'touchmove',
+          'pointerdown', 'pointermove', 'mousedown', 'mouseup',
+          'click', 'scroll', 'wheel', 'keydown',
+          'visibilitychange', 'focus', 'pageshow', 'load',
+          'deviceorientation', 'devicemotion'
+        ];
+
+        function onPassiveTrigger() {
+          startPlayback();
+        }
+
+        function cleanupEvents() {
+          triggerEvents.forEach(function(evt) {
+            window.removeEventListener(evt, onPassiveTrigger, true);
+            document.removeEventListener(evt, onPassiveTrigger, true);
+          });
+        }
+
+        // Try playing immediately upon HTML parse
+        startPlayback();
+
+        // Staggered retries for instant startup on page visit (< 1 second)
+        [10, 50, 100, 200, 400, 700, 1000, 1500, 2200].forEach(function(ms) {
+          setTimeout(startPlayback, ms);
+        });
+
+        // Add passive global listeners on every device/browser signal
+        triggerEvents.forEach(function(evt) {
+          window.addEventListener(evt, onPassiveTrigger, { capture: true, passive: true });
+          document.addEventListener(evt, onPassiveTrigger, { capture: true, passive: true });
+        });
+      })();
+    </script>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
